@@ -29,6 +29,7 @@ export const products = pgTable(
     name: text("name").notNull(),
     pricePaise: integer("price_paise").notNull(),
     shortCode: text("short_code"),
+    imageUrl: text("image_url"),
     sortOrder: integer("sort_order").notNull().default(0),
     isActive: boolean("is_active").notNull().default(true),
     deletedAt: timestamp("deleted_at", { withTimezone: true }),

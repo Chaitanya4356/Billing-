@@ -79,8 +79,22 @@ export function ProductsTable({
             <tbody>
               {products.map((p) => (
                 <tr key={p.id} className={`border-b border-gray-100 ${p.isActive ? "" : "text-gray-500"}`}>
-                  <th scope="row" className="py-1 pr-3 font-medium">
-                    {p.name}
+                  <th scope="row" className="py-2 pr-3 font-medium">
+                    <div className="flex items-center gap-2.5">
+                      {p.imageUrl ? (
+                        /* eslint-disable-next-line @next/next/no-img-element */
+                        <img
+                          src={p.imageUrl}
+                          alt=""
+                          className="h-8 w-8 shrink-0 rounded object-cover border border-gray-200"
+                        />
+                      ) : (
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded bg-gray-100 text-[10px] font-bold text-gray-400">
+                          {p.name.slice(0, 2).toUpperCase()}
+                        </div>
+                      )}
+                      <span>{p.name}</span>
+                    </div>
                   </th>
                   <td className="py-1 pr-3 tabular-nums">{formatPaise(p.pricePaise)}</td>
                   <td className="py-1 pr-3">{p.shortCode ?? ""}</td>

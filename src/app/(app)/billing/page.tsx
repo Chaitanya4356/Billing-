@@ -22,6 +22,7 @@ export default async function BillingPage() {
       pricePaise: p.pricePaise,
       shortCode: p.shortCode,
       categoryId: p.categoryId,
+      imageUrl: p.imageUrl,
     }));
 
   return <BillingClient role={ctx.role} initialConfig={config} categories={categories} initialProducts={products} />;

@@ -37,6 +37,7 @@ export interface ProductRow {
   name: string;
   pricePaise: number;
   shortCode: string | null;
+  imageUrl: string | null;
   sortOrder: number;
   isActive: boolean;
 }
@@ -54,6 +55,7 @@ const productColumns = {
   name: products.name,
   pricePaise: products.pricePaise,
   shortCode: products.shortCode,
+  imageUrl: products.imageUrl,
   sortOrder: products.sortOrder,
   isActive: products.isActive,
 };
@@ -246,6 +248,7 @@ export async function createProduct(ctx: AuthContext, input: CreateProductInput)
         name: i.name,
         pricePaise: i.pricePaise,
         shortCode: i.shortCode ?? null,
+        imageUrl: i.imageUrl ?? null,
         sortOrder: i.sortOrder ?? 0,
       })
       .returning(productColumns);
@@ -261,7 +264,7 @@ export async function createProduct(ctx: AuthContext, input: CreateProductInput)
   });
 }
 
-const PATCH_KEYS = ["name", "categoryId", "pricePaise", "shortCode", "sortOrder"] as const;
+const PATCH_KEYS = ["name", "categoryId", "pricePaise", "shortCode", "imageUrl", "sortOrder"] as const;
 
 /**
  * Applies a partial patch. OWNER only. A price change is audited as

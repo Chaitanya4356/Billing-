@@ -33,6 +33,7 @@ export interface BillingProduct {
   pricePaise: number;
   shortCode: string | null;
   categoryId: string;
+  imageUrl?: string | null;
 }
 
 export const PRICE_CHANGED_MESSAGE = "Prices or tax settings changed. Please review the new total and charge again.";

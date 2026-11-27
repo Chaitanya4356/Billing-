@@ -31,6 +31,19 @@ const shortCode = z
       .nullable(),
   );
 
+/** Blank clears the image (null); supports URL or base64 data URI. */
+const imageUrl = z
+  .string()
+  .trim()
+  .transform((s) => (s === "" ? null : s))
+  .or(z.null())
+  .pipe(
+    z
+      .string()
+      .max(1_000_000, "Image data is too large")
+      .nullable(),
+  );
+
 const uuid = z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, "Invalid id");
 
 export const createCategorySchema = z.object({ name, sortOrder: sortOrder.optional() }).strict();
@@ -43,6 +56,7 @@ export const createProductSchema = z
     categoryId: uuid,
     pricePaise,
     shortCode: shortCode.optional(),
+    imageUrl: imageUrl.optional(),
     sortOrder: sortOrder.optional(),
   })
   .strict();
@@ -53,6 +67,7 @@ export const updateProductSchema = z
     categoryId: uuid.optional(),
     pricePaise: pricePaise.optional(),
     shortCode: shortCode.optional(),
+    imageUrl: imageUrl.optional(),
     sortOrder: sortOrder.optional(),
   })
   .strict();

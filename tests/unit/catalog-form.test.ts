@@ -7,10 +7,10 @@ const base = { name: "Masala Tea", priceText: "15", shortCode: "", categoryId: C
 describe("buildProductInput", () => {
   it("parses rupees into paise and blank short code into null", () => {
     expect(buildProductInput(base)).toEqual({
-      value: { name: "Masala Tea", categoryId: CAT, pricePaise: 1500, shortCode: null },
+      value: { name: "Masala Tea", categoryId: CAT, pricePaise: 1500, shortCode: null, imageUrl: null },
     });
-    expect(buildProductInput({ ...base, priceText: "₹12.5", shortCode: " mt1 " })).toEqual({
-      value: { name: "Masala Tea", categoryId: CAT, pricePaise: 1250, shortCode: "mt1" },
+    expect(buildProductInput({ ...base, priceText: "₹12.5", shortCode: " mt1 ", imageUrl: "https://example.com/tea.jpg" })).toEqual({
+      value: { name: "Masala Tea", categoryId: CAT, pricePaise: 1250, shortCode: "mt1", imageUrl: "https://example.com/tea.jpg" },
     });
   });
 

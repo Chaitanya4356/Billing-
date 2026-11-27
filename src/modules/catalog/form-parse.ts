@@ -1,7 +1,7 @@
 import { rupeesToPaise } from "@/lib/money";
 import { createProductSchema } from "./schema";
 
-export type ProductFormField = "name" | "price" | "shortCode" | "categoryId";
+export type ProductFormField = "name" | "price" | "shortCode" | "categoryId" | "imageUrl";
 export type ProductFormErrors = Partial<Record<ProductFormField, string>>;
 
 export interface ProductFormValue {
@@ -9,6 +9,7 @@ export interface ProductFormValue {
   categoryId: string;
   pricePaise: number;
   shortCode: string | null;
+  imageUrl?: string | null;
 }
 
 const FIELD_FOR_KEY: Record<string, ProductFormField> = {
@@ -16,6 +17,7 @@ const FIELD_FOR_KEY: Record<string, ProductFormField> = {
   pricePaise: "price",
   shortCode: "shortCode",
   categoryId: "categoryId",
+  imageUrl: "imageUrl",
 };
 
 /**
@@ -29,6 +31,7 @@ export function buildProductInput(raw: {
   priceText: string;
   shortCode: string;
   categoryId: string;
+  imageUrl?: string | null;
 }): { value: ProductFormValue } | { errors: ProductFormErrors } {
   const errors: ProductFormErrors = {};
   const paise = rupeesToPaise(raw.priceText);
@@ -39,6 +42,7 @@ export function buildProductInput(raw: {
     categoryId: raw.categoryId,
     pricePaise: paise ?? 0,
     shortCode: raw.shortCode,
+    imageUrl: raw.imageUrl,
   });
   if (!checked.success) {
     for (const issue of checked.error.issues) {
@@ -55,6 +59,7 @@ export function buildProductInput(raw: {
       categoryId: checked.data.categoryId,
       pricePaise: checked.data.pricePaise,
       shortCode: checked.data.shortCode ?? null,
+      imageUrl: checked.data.imageUrl ?? null,
     },
   };
 }

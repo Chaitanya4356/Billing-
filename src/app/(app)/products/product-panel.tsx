@@ -1,11 +1,48 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition, type FormEvent } from "react";
+import { useEffect, useRef, useState, useTransition, type ChangeEvent, type FormEvent } from "react";
 import { createProductAction, deleteProductAction, updateProductAction } from "@/modules/catalog/actions";
 import { buildProductInput, type ProductFormErrors } from "@/modules/catalog/form-parse";
 import type { CategoryRow, ProductRow } from "@/modules/catalog/service";
 import { paiseToRupeeInput } from "@/modules/shop/form-parse";
 import { SelectField, text, TextField } from "@/components/form-kit";
+
+function processImageFile(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = reject;
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onerror = reject;
+      img.onload = () => {
+        const maxDim = 400;
+        let width = img.width;
+        let height = img.height;
+        if (width > maxDim || height > maxDim) {
+          if (width > height) {
+            height = Math.round((height * maxDim) / width);
+            width = maxDim;
+          } else {
+            width = Math.round((width * maxDim) / height);
+            height = maxDim;
+          }
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          resolve(e.target?.result as string);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL("image/jpeg", 0.85));
+      };
+      img.src = e.target?.result as string;
+    };
+    reader.readAsDataURL(file);
+  });
+}
 
 /**
  * Add/edit slide-over: a native modal <dialog> pinned to the right edge, which
@@ -25,6 +62,9 @@ export function ProductPanel({
   onClose: () => void;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [imageUrl, setImageUrl] = useState<string | null>(product?.imageUrl ?? null);
+  const [imageMode, setImageMode] = useState<"file" | "url">("file");
   const [errors, setErrors] = useState<ProductFormErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -41,6 +81,17 @@ export function ProductPanel({
     .filter((c) => c.isActive || c.id === currentCategoryId)
     .map((c) => ({ value: c.id, label: c.name }));
 
+  async function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const dataUrl = await processImageFile(file);
+      setImageUrl(dataUrl);
+    } catch {
+      setFormError("Could not process the selected image");
+    }
+  }
+
   function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setFormError(null);
@@ -50,6 +101,7 @@ export function ProductPanel({
       priceText: text(d, "product-price"),
       shortCode: text(d, "product-shortCode"),
       categoryId: text(d, "product-categoryId"),
+      imageUrl: imageUrl?.trim() ? imageUrl.trim() : null,
     });
     if ("errors" in built) {
       setErrors(built.errors);
@@ -118,6 +170,67 @@ export function ProductPanel({
           defaultValue={currentCategoryId}
           options={categoryOptions}
         />
+        <div className="space-y-2">
+          <label className="block text-sm font-medium text-gray-700">Product image (optional)</label>
+          <div className="flex items-center gap-2 text-xs font-medium text-gray-500">
+            <button
+              type="button"
+              onClick={() => setImageMode("file")}
+              className={`rounded px-2.5 py-1 ${imageMode === "file" ? "bg-gray-900 text-white" : "bg-gray-100 hover:bg-gray-200 text-gray-700"}`}
+            >
+              Upload file
+            </button>
+            <button
+              type="button"
+              onClick={() => setImageMode("url")}
+              className={`rounded px-2.5 py-1 ${imageMode === "url" ? "bg-gray-900 text-white" : "bg-gray-100 hover:bg-gray-200 text-gray-700"}`}
+            >
+              Paste URL
+            </button>
+          </div>
+
+          {imageMode === "file" ? (
+            <div>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handleFileChange}
+                className="block w-full text-sm text-gray-500 file:mr-3 file:rounded-md file:border-0 file:bg-gray-100 file:px-3 file:py-2 file:text-sm file:font-medium hover:file:bg-gray-200 cursor-pointer"
+              />
+            </div>
+          ) : (
+            <input
+              type="url"
+              placeholder="https://example.com/image.jpg"
+              value={imageUrl?.startsWith("data:") ? "" : (imageUrl ?? "")}
+              onChange={(e) => setImageUrl(e.target.value)}
+              className="min-h-11 w-full rounded border border-gray-300 px-3 text-sm focus:border-gray-900 focus:outline-none"
+            />
+          )}
+
+          {imageUrl ? (
+            <div className="flex items-center gap-3 pt-1">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={imageUrl}
+                alt="Product preview"
+                className="h-16 w-16 rounded-lg object-cover border border-gray-200 shadow-sm"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  setImageUrl(null);
+                  if (fileInputRef.current) fileInputRef.current.value = "";
+                }}
+                className="text-xs text-red-600 hover:text-red-800 font-medium underline"
+              >
+                Remove image
+              </button>
+            </div>
+          ) : null}
+          {errors.imageUrl ? <p className="text-xs text-red-600">{errors.imageUrl}</p> : null}
+        </div>
         {formError ? (
           <p role="alert" className="text-sm text-red-600">
             {formError}

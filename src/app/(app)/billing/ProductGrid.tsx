@@ -104,10 +104,22 @@ export function ProductGrid({
               disabled={disabled}
               onClick={() => onAdd(p)}
               aria-label={`Add ${p.name}, ${formatPaise(p.pricePaise)}`}
-              className="flex min-h-20 flex-col items-start justify-between gap-1 rounded-lg border border-gray-200 bg-white p-3 text-left shadow-sm hover:border-gray-400 active:bg-gray-100 disabled:opacity-60"
+              className="group flex flex-col overflow-hidden rounded-xl border border-gray-200 bg-white text-left shadow-sm transition hover:border-gray-400 active:bg-gray-100 disabled:opacity-60"
             >
-              <span className="text-base leading-tight font-medium text-gray-900">{p.name}</span>
-              <span className="text-sm text-gray-600 tabular-nums">{formatPaise(p.pricePaise)}</span>
+              {p.imageUrl ? (
+                <div className="relative h-24 sm:h-28 w-full overflow-hidden bg-gray-100 border-b border-gray-100">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={p.imageUrl}
+                    alt=""
+                    className="h-full w-full object-cover transition duration-150 group-hover:scale-105"
+                  />
+                </div>
+              ) : null}
+              <div className="flex flex-1 flex-col justify-between p-3 min-h-[4.5rem]">
+                <span className="text-base leading-tight font-medium text-gray-900 line-clamp-2">{p.name}</span>
+                <span className="mt-1 text-sm font-semibold text-gray-700 tabular-nums">{formatPaise(p.pricePaise)}</span>
+              </div>
             </button>
           ))}
         </div>

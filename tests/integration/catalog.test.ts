@@ -345,6 +345,22 @@ describe("catalog service", () => {
       expect((await updateProduct(a.owner.ctx, p.id, { shortCode: "" })).shortCode).toBeNull();
     });
 
+    it("imageUrl can be set, updated, and cleared with null or an empty string", async () => {
+      const p = await createProduct(a.owner.ctx, {
+        name: "Tea",
+        categoryId: a.categoryId,
+        pricePaise: 100,
+        imageUrl: "https://example.com/tea.jpg",
+      });
+      expect(p.imageUrl).toBe("https://example.com/tea.jpg");
+      expect((await updateProduct(a.owner.ctx, p.id, { imageUrl: "https://example.com/tea2.jpg" })).imageUrl).toBe(
+        "https://example.com/tea2.jpg",
+      );
+      expect((await updateProduct(a.owner.ctx, p.id, { imageUrl: null })).imageUrl).toBeNull();
+      await updateProduct(a.owner.ctx, p.id, { imageUrl: "https://example.com/tea3.jpg" });
+      expect((await updateProduct(a.owner.ctx, p.id, { imageUrl: "" })).imageUrl).toBeNull();
+    });
+
     it("a failed update rolls back with its audit row", async () => {
       const id = await makeProduct(a.shopId, { name: "Samosa", pricePaise: 1500 });
       expect(

@@ -15,6 +15,13 @@
       "when": 1794303998946,
       "tag": "0001_blue_vengeance",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795780676820,
+      "tag": "0002_broken_sentinel",
+      "breakpoints": true
     }
   ]
 }
