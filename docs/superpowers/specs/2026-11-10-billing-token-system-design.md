@@ -40,7 +40,7 @@ Inventory, kitchen orders, delivery, customer management, advanced staff managem
 | Hosting | Cloud-hosted, **online-only**. Billing is unavailable if the internet is down. |
 | Shops | Single shop. Schema keeps `shop_id` on every table so multi-shop is possible later. |
 | Client OS | Windows counter PC, modern Chrome or Edge. |
-| Printing | **Manual only.** Print button after a sale, Reprint in bill history. No auto-print. |
+| Printing | Print button after a sale, Reprint in bill history. Manual-only printing was replaced on 2026-12-05: the slip now prints by itself after Charge (see `2026-12-05-faster-slip-design.md`). |
 | Customer data | Optional name and phone on the bill only. No address, no customer table. |
 | Receipt | One combined receipt (bill details plus token). English only. |
 | Payment | Cash or UPI, one method per bill. UPI is confirmed manually by the cashier. |
@@ -161,6 +161,9 @@ All calculations use integers (paise and basis points) in one function with exha
 Payments: one `payments` row per bill. Cash stores tendered and change. UPI stores an optional reference. UPI is not verified automatically, so the audit log and reports are the control.
 
 ## 9. Printing
+
+> Updated 2026-12-05: the slip now prints by itself after Charge and has a shorter layout. See
+> `2026-12-05-faster-slip-design.md`.
 
 - **Receipt model:** one function builds a `ReceiptData` object from a stored bill. Renderers consume it. v1 has an HTML renderer for 58mm and 80mm. The business logic does not know about printers.
 - **Layout:** `@page` size 58mm or 80mm with zero margin; printable width about 48mm or 72mm; monospace font; high contrast; no background colours. The token number is printed large near the top. Contents: shop name, address, phone, GSTIN (if set), bill number, date/time, token, items with quantity and price, subtotal, discount, GST lines (CGST/SGST), total, payment method, footer. Reprints are marked as a duplicate or reprint copy. Cancelled bills are marked CANCELLED.

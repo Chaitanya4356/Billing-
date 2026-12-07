@@ -87,8 +87,9 @@ database URL into chat or tickets.
 - If the site seems slow or broken, check `/api/health` (section 7).
 
 **During the day**
-- Billing screen: pick items, choose Cash or UPI, Charge. The success screen shows the large token number and a
-  **Print** button. Printing is always a manual click; a failed print never affects the saved bill.
+- Billing screen: pick items, choose Cash or UPI, Charge. An empty "Cash received" box means the exact amount; type
+  an amount only when you need to give change. The token slip **prints by itself**. Press **Enter** (New Bill) for the
+  next customer. **Print** prints it again, marked REPRINT. A failed print never affects the saved bill.
 - Reprint: Bills > open the bill > **Reprint**. It prints the stored bill marked as a reprint, creates no new bill
   or token, and is audited. Opening a bill never prints.
 - Cancel: Bills > open the bill > Cancel, with a mandatory reason. The owner can cancel any bill. Cashiers can cancel
@@ -123,7 +124,7 @@ The app is online-only: when the internet is down, billing is unavailable.
 
 ## 6. Optional: Windows `--kiosk-printing` shortcut
 
-By default each Print click opens the browser's print dialog. A dedicated shortcut can send the receipt straight to
+By default every print (after Charge, or a Print click) opens the browser's print dialog. A dedicated shortcut can send the receipt straight to
 the printer instead. This needs no code changes and is optional.
 
 1. Make sure the thermal printer is the **Windows default printer**, with the correct paper size (the 58 mm or 80 mm
@@ -140,8 +141,8 @@ the printer instead. This needs no code changes and is optional.
 3. Close all Chrome/Edge windows first and always start from this shortcut. The flag applies only to browser
    instances started with it (a browser that is already running ignores it). Adding
    `--user-data-dir="C:\billing-profile"` keeps this browser profile apart from other browsing.
-4. Printing stays a **manual click** either way: the cashier still presses Print (or Reprint). The flag only removes
-   the dialog.
+4. With the shortcut the slip comes out straight after Charge with no click at all. Without it the dialog appears
+   and the cashier confirms it.
 5. If something goes wrong, start Chrome normally: the dialog comes back and you can pick another printer.
 
 Record the printer model and test it with [printer-test-checklist.md](./printer-test-checklist.md).

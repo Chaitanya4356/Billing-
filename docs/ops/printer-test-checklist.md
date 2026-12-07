@@ -47,8 +47,8 @@ Check the paper that comes out:
 Charge a small bill (for example one cheap product, cash, Exact). Remember: it is a real bill and will appear in
 reports, so cancel it afterwards (below) and note its number.
 
-- [ ] On the success screen press **Print**. The receipt prints once, with the correct token, items and total, and
-      does **not** say REPRINT or CANCELLED. Nothing printed before you pressed Print.
+- [ ] The receipt prints by itself after Charge, once, with the correct token, items and total, and
+      does **not** say REPRINT or CANCELLED.
 - [ ] Go to **Bills**, open that bill, press **Reprint**. The receipt prints with **REPRINT** clearly marked.
 - [ ] As the owner, cancel the same bill (**Cancel bill**, give a reason), open it again and press **Reprint**. The
       receipt shows **CANCELLED** (and REPRINT).
@@ -68,7 +68,7 @@ shortcut, then:
 - [ ] Close all Chrome/Edge windows, then start the browser from the new shortcut.
 - [ ] Press **Test Print** in Settings > Receipt: the paper prints at once, with no dialog, and passes the section 3
       checks.
-- [ ] Charge a test bill, press **Print**: it prints at once. Press **Reprint** on Bills: it prints at once.
+- [ ] Charge a test bill: it prints at once. Press **Reprint** on Bills: it prints at once.
 - [ ] Starting Chrome normally (without the shortcut) brings the dialog back, so there is a fallback.
 
 ## Results
@@ -84,7 +84,7 @@ wrong after that, note exactly what you see (photo of the paper, which line, whi
 
 ## Known limitations
 
-- Without the `--kiosk-printing` flag, the browser print dialog appears every time the cashier presses Print, Reprint
+- Without the `--kiosk-printing` flag, the browser print dialog appears after every Charge and every time the cashier presses Print, Reprint
   or Test Print. Choose the receipt printer in it each time unless it is already the default.
 - Test Print, Print and Reprint all honor the browser's own print settings (printer, margins, headers and footers,
   scale). Those can be remembered by the browser but are not controlled by the app, so check them if a receipt looks
