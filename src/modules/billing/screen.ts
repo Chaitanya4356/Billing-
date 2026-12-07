@@ -51,15 +51,15 @@ export function parseCashText(text: string): { ok: true; paise: number | null } 
   return paise === null ? { ok: false, error: "Enter a valid amount, like 50 or 12.50" } : { ok: true, paise };
 }
 
+/** The cash handed over: an empty box means the customer paid the exact amount. */
+export function effectiveCashPaise(typedPaise: number | null, totalPaise: number | null): number | null {
+  return typedPaise ?? totalPaise;
+}
+
 export interface SearchableProduct {
   id: string;
   name: string;
   shortCode: string | null;
-}
-
-/** The cash handed over: an empty box means the customer paid the exact amount. */
-export function effectiveCashPaise(typedPaise: number | null, totalPaise: number | null): number | null {
-  return typedPaise ?? totalPaise;
 }
 
 /**

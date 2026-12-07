@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import {
   cart,
   cashInput,
@@ -23,6 +23,19 @@ type PrintWindow = {
   __PRINT_HOOK__: (html: string) => void | Promise<void>;
   __finishPrint?: () => void;
 };
+
+/** A printer that takes its time: the print ends only when the test calls __finishPrint. */
+async function holdPrint(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const w = window as unknown as PrintWindow;
+    w.__PRINT_HOOK__ = (html) => {
+      w.__printed.push(html);
+      return new Promise<void>((resolve) => {
+        w.__finishPrint = resolve;
+      });
+    };
+  });
+}
 
 // Every group starts from a fresh database (tokens and bill numbers restart at
 // 1), and the tests inside a group build on each other.
@@ -92,16 +105,7 @@ test.describe("cash charge, success screen and print", () => {
 
   test("Enter while the slip is still printing does nothing", async ({ page }) => {
     await openBillingAs(page, shop.cashier, "CASHIER");
-    // A printer that takes its time: the hook resolves only when the test says so.
-    await page.evaluate(() => {
-      const w = window as unknown as PrintWindow;
-      w.__PRINT_HOOK__ = (html) => {
-        w.__printed.push(html);
-        return new Promise<void>((resolve) => {
-          w.__finishPrint = resolve;
-        });
-      };
-    });
+    await holdPrint(page);
     await tile(page, "Samosa").click();
     await chargeButton(page).click();
     await expect.poll(async () => (await printed(page)).length).toBe(1);
@@ -116,6 +120,45 @@ test.describe("cash charge, success screen and print", () => {
 
     await page.evaluate(() => (window as unknown as PrintWindow).__finishPrint?.());
     await expect(next).toBeFocused();
+  });
+
+  test("a held Enter does not skip past the success screen", async ({ page }) => {
+    await openBillingAs(page, shop.cashier, "CASHIER");
+    await holdPrint(page);
+    await tile(page, "Samosa").click();
+    await chargeButton(page).click();
+    await expect.poll(async () => (await printed(page)).length).toBe(1);
+
+    // The key goes down while printing and stays down: later keydowns are auto-repeats.
+    await page.keyboard.down("Enter");
+    await page.evaluate(() => (window as unknown as PrintWindow).__finishPrint?.());
+    const next = successDialog(page).getByRole("button", { name: "New Bill" });
+    await expect(next).toBeFocused();
+    await page.keyboard.down("Enter");
+    await page.waitForTimeout(500);
+    await expect(successDialog(page)).toBeVisible();
+
+    await page.keyboard.up("Enter");
+    await page.keyboard.press("Enter");
+    await expect(successDialog(page)).toBeHidden();
+  });
+
+  test("New Bill during printing still ends with the search box focused", async ({ page }) => {
+    await openBillingAs(page, shop.cashier, "CASHIER");
+    await holdPrint(page);
+    await tile(page, "Samosa").click();
+    await chargeButton(page).click();
+    await expect.poll(async () => (await printed(page)).length).toBe(1);
+
+    await newBill(page);
+    const search = page.getByRole("searchbox", { name: "Search products" });
+    await expect(search).toBeFocused();
+    // The print window takes focus away, then closes.
+    await page.evaluate(() => {
+      (document.activeElement as HTMLElement).blur();
+      (window as unknown as PrintWindow).__finishPrint?.();
+    });
+    await expect(search).toBeFocused();
   });
 
   test("a failed print keeps the bill and focuses Print", async ({ page }) => {
@@ -419,5 +462,13 @@ test.describe("discounts", () => {
     await tile(page, "Samosa").click();
     await expect(tile(page, "Samosa")).toHaveAccessibleName("Add Samosa, ₹15.00, 2 in cart");
     await expect(tile(page, "Masala Tea")).toHaveAccessibleName("Add Masala Tea, ₹15.00");
+  });
+
+  test("Charge stays in view when the cart column has to scroll", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 380 });
+    await openBillingAs(page, shop.cashier, "CASHIER");
+    await tile(page, "Samosa").click();
+    await tile(page, "Masala Tea").click();
+    await expect(chargeButton(page)).toBeInViewport({ ratio: 1 });
   });
 });

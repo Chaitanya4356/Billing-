@@ -18,12 +18,15 @@ export function SuccessScreen({
   warning,
   autoPrint,
   onNewBill,
+  onPrintEndedAfterClose,
 }: {
   bill: BillDetail;
   /** Shown when the saved bill differs from what the screen displayed (an earlier attempt was replayed). */
   warning: string | null;
   autoPrint: boolean;
   onNewBill: () => void;
+  /** A print ended after New Bill had already closed this screen. */
+  onPrintEndedAfterClose: () => void;
 }) {
   const printingRef = useRef(false);
   const [printing, setPrinting] = useState(false);
@@ -34,6 +37,7 @@ export function SuccessScreen({
   const printButtonRef = useRef<HTMLButtonElement>(null);
   const newBillButtonRef = useRef<HTMLButtonElement>(null);
   const openedRef = useRef(false);
+  const mountedRef = useRef(false);
 
   async function print() {
     if (printingRef.current) return;
@@ -58,7 +62,8 @@ export function SuccessScreen({
     } finally {
       printingRef.current = false;
       setPrinting(false);
-      setFocusAfterPrint({ button: printed ? "newBill" : "print" });
+      if (mountedRef.current) setFocusAfterPrint({ button: printed ? "newBill" : "print" });
+      else onPrintEndedAfterClose();
     }
   }
 
@@ -71,6 +76,13 @@ export function SuccessScreen({
     dialogRef.current?.focus();
     void print();
   });
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     // The ref keeps React's development double effect from printing twice.
@@ -144,6 +156,10 @@ export function SuccessScreen({
             ref={newBillButtonRef}
             type="button"
             onClick={onNewBill}
+            // A held key must not dismiss the screen before the change due has been read.
+            onKeyDown={(e) => {
+              if (e.repeat) e.preventDefault();
+            }}
             className="min-h-14 flex-1 rounded-xl bg-gray-900 px-4 text-lg font-bold text-white hover:bg-gray-800"
           >
             New Bill

@@ -131,7 +131,7 @@ All money is stored as **integer paise**. All timestamps are `timestamptz` (UTC)
 4. Enforce discount limits for the cashier role. Compute all amounts with the single shared money function (section 8).
 5. Validate payment: cash tendered at least the total; UPI confirmation flag present.
 6. In **one database transaction**: return the existing bill if the idempotency key is already used; compute `business_date`; atomically increment the bill counter, then the token counter (always in that order); insert bill, items, payment and an audit row; commit.
-7. Return the bill. The client shows the success screen with the large token number and a Print button.
+7. Return the bill. The client shows the success screen with the large token number and prints the slip; a Print button prints it again.
 
 ### Numbering rules
 - Counters are single-statement atomic upserts on `number_sequences`, executed inside the bill transaction. A rollback also rolls back the counters, so there are no gaps.
@@ -175,7 +175,7 @@ Payments: one `payments` row per bill. Cash stores tendered and change. UPI stor
 
 - Left rail navigation: Billing, Bills, Products, Reports, Dashboard, Settings. Cashiers see only Billing and Bills. Cashiers land on Billing; owners land on Dashboard.
 - **Billing:** left side has a search box, category chips and a grid of large product tiles with name and price. Right side is the cart with -/+ and remove, subtotal, discount, GST, a large payable amount, Cash/UPI toggle, optional customer fields behind a small link, and a large Charge button.
-- **After charge:** full-screen confirmation with the token number in large type, bill number, total, a Print button and a New Bill button. Focus returns to search for the next order.
+- **After charge:** full-screen confirmation with the token number in large type, bill number, total, a Print button and a New Bill button. The slip prints by itself, New Bill is focused, and then focus returns to search for the next order.
 - **Shortcuts:** `/` focuses search, Enter adds the top result, Ctrl+Enter charges, Esc clears the cart (with confirmation).
 - **Bills:** searchable table (bill number, token, date, payment method, status, amount) with a detail drawer showing items, payment, Reprint and Cancel.
 - **Products:** category list, editable table, enable/disable switch, add/edit slide-over.
@@ -237,5 +237,5 @@ Estimates assume one developer and are rough. Phase 3 comes early because the sc
 | GST errors | Single tested money function, configurable settings, accountant sign-off before go-live. |
 | Printer differences | Test on the real printer early; keep print CSS minimal; renderer-agnostic receipt model. |
 | UPI cannot be verified automatically | Optional reference, audit log, daily report review by the owner. |
-| Cashier forgets to print | Print button is prominent on the success screen; reprint is always available from history. |
+| Cashier forgets to print | The slip prints by itself after Charge; reprint is always available from history. |
 | Scope creep | The out-of-scope list in section 2 is the v1 boundary. |

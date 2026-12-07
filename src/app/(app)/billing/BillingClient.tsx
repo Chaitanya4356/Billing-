@@ -204,6 +204,14 @@ export function BillingClient({
     setFocusSearchTick((n) => n + 1);
   }
 
+  /** The print window can take focus with it; give it back to the search box if nothing else has it. */
+  function restoreSearchFocus() {
+    const active = document.activeElement;
+    if (active && active !== document.body && !(active instanceof HTMLIFrameElement)) return;
+    window.focus();
+    searchRef.current?.focus();
+  }
+
   async function refreshAfterPriceChange(): Promise<boolean> {
     const result = await refreshBillingDataAction();
     if (!result.ok) return false;
@@ -470,6 +478,7 @@ export function BillingClient({
           // A warning means the saved bill differs from the screen: let the cashier check it first.
           autoPrint={success.warning === null}
           onNewBill={resetScreen}
+          onPrintEndedAfterClose={restoreSearchFocus}
         />
       )}
     </>

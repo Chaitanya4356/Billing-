@@ -117,7 +117,7 @@ export function ProductGrid({
                 {count > 0 && (
                   <span
                     aria-hidden="true"
-                    className="absolute top-2 right-2 z-10 flex h-8 min-w-8 items-center justify-center rounded-full bg-amber-600 px-2 text-base font-bold text-white tabular-nums shadow"
+                    className="absolute right-2 bottom-2 z-10 flex h-8 min-w-8 items-center justify-center rounded-full bg-amber-700 px-2 text-base font-bold text-white tabular-nums shadow"
                   >
                     {count}
                   </span>
@@ -133,7 +133,7 @@ export function ProductGrid({
                   </div>
                 ) : null}
                 <div className="flex min-h-24 flex-1 flex-col justify-between gap-2 p-3">
-                  <span className="line-clamp-2 pr-8 text-lg leading-tight font-semibold text-gray-900">{p.name}</span>
+                  <span className="line-clamp-2 text-lg leading-tight font-semibold text-gray-900">{p.name}</span>
                   <span className="text-base font-bold text-amber-800 tabular-nums">{price}</span>
                 </div>
               </button>

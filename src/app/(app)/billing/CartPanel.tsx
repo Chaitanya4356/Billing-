@@ -203,7 +203,9 @@ export function CartPanel({
                     disabled={disabled}
                     onClick={() => dc.onTypeChange(t)}
                     className={`min-h-11 min-w-11 px-3 font-medium ${
-                      dc.type === t ? "bg-amber-100 text-gray-900" : "bg-white text-gray-800 hover:bg-gray-100"
+                      dc.type === t
+                        ? "bg-amber-200 font-bold text-gray-900 shadow-[inset_0_-4px_0_var(--color-amber-700)]"
+                        : "bg-white text-gray-800 hover:bg-gray-100"
                     }`}
                   >
                     {t === "FLAT" ? "₹" : "%"}
