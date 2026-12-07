@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import type { TestShop } from "../helpers/db";
-import { chargeCashBill, login, resetAndSeed } from "./helpers";
+import { chargeCashBill, installPrintHook, login, resetAndSeed } from "./helpers";
 
 let shop: TestShop;
 
@@ -14,6 +14,7 @@ const dataRows = (page: Page) => auditTable(page).locator("tbody tr");
 test.describe.configure({ mode: "serial" });
 
 test("events made through the UI show up in the audit log, newest first with readable labels", async ({ page }) => {
+  await installPrintHook(page); // the slip prints by itself after a charge
   // 1. A cashier signs in with a wrong password.
   await login(page, shop.cashier.username, "definitely-wrong-password");
   await expect(page.getByText("Invalid username or password")).toBeVisible();

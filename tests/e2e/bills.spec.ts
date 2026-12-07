@@ -46,8 +46,8 @@ test.describe("bill history: search, detail, reprint, cancel", () => {
 
   test("setup: a cashier charges two cash bills", async ({ page }) => {
     await openBillingAs(page, shop.cashier, "CASHIER");
-    // The first bill is printed once from the success screen, so a later print is a REPRINT.
-    b1 = await chargeCashBill(page, [{ name: "Masala Tea", qty: 2 }], { print: true });
+    // Each bill prints once by itself, so a later print is a REPRINT.
+    b1 = await chargeCashBill(page, [{ name: "Masala Tea", qty: 2 }]);
     b2 = await chargeCashBill(page, [{ name: "Samosa", qty: 1 }, { name: "Masala Tea", qty: 1 }]);
     expect(b1.token).toBe("1");
     expect(b2.token).toBe("2");

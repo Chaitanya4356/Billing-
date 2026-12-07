@@ -57,6 +57,11 @@ export interface SearchableProduct {
   shortCode: string | null;
 }
 
+/** The cash handed over: an empty box means the customer paid the exact amount. */
+export function effectiveCashPaise(typedPaise: number | null, totalPaise: number | null): number | null {
+  return typedPaise ?? totalPaise;
+}
+
 /**
  * Case-insensitive name substring or exact short code match, in catalog
  * order, with exact short code matches first. A blank query matches nothing.

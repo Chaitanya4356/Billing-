@@ -75,7 +75,7 @@ export function PaymentPanel({
       disabled={disabled}
       onClick={() => onMethodChange(m)}
       className={`min-h-12 flex-1 text-base font-semibold ${
-        method === m ? "bg-gray-900 text-white" : "bg-white text-gray-800 hover:bg-gray-100"
+        method === m ? "bg-amber-100 text-gray-900 shadow-[inset_0_-4px_0_var(--color-amber-600)]" : "bg-white text-gray-800 hover:bg-gray-100"
       }`}
     >
       {label}
@@ -98,6 +98,7 @@ export function PaymentPanel({
             id="cash-received"
             type="text"
             inputMode="decimal"
+            placeholder="Exact amount"
             autoComplete="off"
             value={cashText}
             disabled={disabled}
@@ -241,7 +242,8 @@ export function PaymentPanel({
         disabled={!canCharge || pending}
         aria-keyshortcuts="Control+Enter"
         onClick={onCharge}
-        className="min-h-16 rounded-xl bg-green-700 px-4 text-xl font-bold text-white shadow hover:bg-green-800 disabled:bg-gray-300 disabled:text-gray-600"
+        // Sticks to the bottom of the cart column so it never scrolls out of reach.
+        className="min-h-16 w-full rounded-xl bg-green-700 px-4 text-2xl font-bold text-white shadow-lg hover:bg-green-800 disabled:bg-gray-300 disabled:text-gray-600 lg:sticky lg:bottom-0"
       >
         {pending ? "Charging…" : totalPaise !== null ? `Charge ${formatPaise(totalPaise)}` : "Charge"}
       </button>

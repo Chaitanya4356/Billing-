@@ -3,6 +3,7 @@ import { createBillSchema } from "@/modules/billing/schema";
 import {
   buildCreateBillInput,
   describeReplayMismatch,
+  effectiveCashPaise,
   newIdempotencyKey,
   parseCashText,
   parseDiscountText,
@@ -70,6 +71,19 @@ describe("parseCashText", () => {
     expect(parseCashText("12.5.5").ok).toBe(false);
     expect(parseCashText("1.234").ok).toBe(false);
     expect(parseCashText("abc").ok).toBe(false);
+  });
+});
+
+describe("effectiveCashPaise", () => {
+  it("uses the total when nothing was typed", () => {
+    expect(effectiveCashPaise(null, 4500)).toBe(4500);
+  });
+  it("keeps a typed amount, including zero", () => {
+    expect(effectiveCashPaise(5000, 4500)).toBe(5000);
+    expect(effectiveCashPaise(0, 4500)).toBe(0);
+  });
+  it("is unknown while there is no total", () => {
+    expect(effectiveCashPaise(null, null)).toBeNull();
   });
 });
 

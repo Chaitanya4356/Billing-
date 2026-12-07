@@ -228,10 +228,33 @@ describe("renderReceiptHtml", () => {
     }
   });
 
-  it("shows qty x price and line total for each item", () => {
+  it("prints one line per item without unit price when GST is off", () => {
     const html = renderReceiptHtml(receipt(), 58);
-    expect(html).toContain("2 x ₹15.00");
-    expect(html).toContain("₹30.00");
+    expect(html).toContain('<span class="item-name">2 x Masala Chai</span><span class="amt">₹30.00</span>');
+    expect(html).not.toContain("₹15.00");
+  });
+
+  it("keeps the unit price per item when GST is on", () => {
+    const gst = { inclusive: true, rateBp: 500, taxablePaise: 4762, cgstPaise: 119, sgstPaise: 119 };
+    expect(renderReceiptHtml(receipt({ gst }), 58)).toContain("2 x ₹15.00");
+  });
+
+  it("shows the subtotal only when something changes the total", () => {
+    expect(renderReceiptHtml(receipt(), 58)).not.toContain("Subtotal");
+    expect(renderReceiptHtml(receipt({ discountPaise: 500 }), 58)).toContain("Subtotal");
+    expect(renderReceiptHtml(receipt({ roundOffPaise: -20 }), 58)).toContain("Subtotal");
+    const gst = { inclusive: true, rateBp: 500, taxablePaise: 4762, cgstPaise: 119, sgstPaise: 119 };
+    expect(renderReceiptHtml(receipt({ gst }), 58)).toContain("Subtotal");
+  });
+
+  it("puts items and total before the shop details", () => {
+    const html = renderReceiptHtml(receipt(), 58);
+    const at = (s: string) => html.indexOf(s);
+    expect(at('class="token"')).toBeLessThan(at("Masala Chai"));
+    expect(at("Masala Chai")).toBeLessThan(at("TOTAL"));
+    expect(at("TOTAL")).toBeLessThan(at("Chai Point"));
+    expect(at("Chai Point")).toBeLessThan(at("INV-2627-000042"));
+    expect(at("INV-2627-000042")).toBeLessThan(at("Thank you"));
   });
 
   it("shows GST lines only when gst is non-null", () => {
@@ -312,17 +335,12 @@ describe("renderReceiptHtml", () => {
     expect(renderReceiptHtml(receipt({ isSample: true }), 58)).toContain("TEST PRINT - NOT A BILL");
   });
 
-  it("shows tendered and change for cash, neither for UPI", () => {
+  it("shows how it was paid but never tendered or change", () => {
     const cash = renderReceiptHtml(receipt(), 58);
     expect(cash).toContain("Cash");
-    expect(cash).toContain("Tendered");
-    expect(cash).toContain("₹100.00");
-    expect(cash).toContain("Change");
-    expect(cash).toContain("₹50.00");
+    expect(cash).not.toMatch(/Tendered|Change/);
     const upi = renderReceiptHtml(receipt({ paymentMethod: "UPI", cashTenderedPaise: null, changePaise: null }), 58);
     expect(upi).toContain("UPI");
-    expect(upi).not.toContain("Tendered");
-    expect(upi).not.toContain("Change");
   });
 
   it("shows GSTIN only when set, and the customer only when present", () => {

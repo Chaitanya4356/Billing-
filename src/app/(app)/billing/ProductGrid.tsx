@@ -16,6 +16,7 @@ export function visibleProducts(products: BillingProduct[], search: string, cate
 export function ProductGrid({
   categories,
   products,
+  quantities,
   search,
   onSearchChange,
   categoryId,
@@ -26,6 +27,8 @@ export function ProductGrid({
 }: {
   categories: BillingCategory[];
   products: BillingProduct[];
+  /** Product id to the quantity of it in the cart. */
+  quantities: ReadonlyMap<string, number>;
   search: string;
   onSearchChange: (value: string) => void;
   categoryId: string;
@@ -65,7 +68,7 @@ export function ProductGrid({
           placeholder="Search products or short code  ( / )"
           autoComplete="off"
           aria-keyshortcuts="/"
-          className="min-h-12 w-full rounded-lg border border-gray-300 px-4 text-base focus:border-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900/20"
+          className="min-h-12 w-full rounded-xl border border-gray-300 px-4 text-base focus:border-amber-600 focus:ring-2 focus:ring-amber-600/30 focus:outline-none"
         />
       </div>
 
@@ -82,7 +85,7 @@ export function ProductGrid({
                 if (searching) onSearchChange("");
               }}
               className={`min-h-11 shrink-0 rounded-full border px-4 text-sm font-medium whitespace-nowrap ${
-                active ? "border-gray-900 bg-gray-900 text-white" : "border-gray-300 bg-white text-gray-800 hover:bg-gray-100"
+                active ? "border-amber-600 bg-amber-100 text-gray-900" : "border-gray-300 bg-white text-gray-800 hover:bg-gray-100"
               }`}
             >
               {c.name}
@@ -96,32 +99,46 @@ export function ProductGrid({
           {searching ? `No products match "${search.trim()}".` : "No products in this category."}
         </p>
       ) : (
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
-          {visible.map((p) => (
-            <button
-              key={p.id}
-              type="button"
-              disabled={disabled}
-              onClick={() => onAdd(p)}
-              aria-label={`Add ${p.name}, ${formatPaise(p.pricePaise)}`}
-              className="group flex flex-col overflow-hidden rounded-xl border border-gray-200 bg-white text-left shadow-sm transition hover:border-gray-400 active:bg-gray-100 disabled:opacity-60"
-            >
-              {p.imageUrl ? (
-                <div className="relative h-24 sm:h-28 w-full overflow-hidden bg-gray-100 border-b border-gray-100">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={p.imageUrl}
-                    alt=""
-                    className="h-full w-full object-cover transition duration-150 group-hover:scale-105"
-                  />
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
+          {visible.map((p) => {
+            const count = quantities.get(p.id) ?? 0;
+            const price = formatPaise(p.pricePaise);
+            return (
+              <button
+                key={p.id}
+                type="button"
+                disabled={disabled}
+                onClick={() => onAdd(p)}
+                aria-label={count > 0 ? `Add ${p.name}, ${price}, ${count} in cart` : `Add ${p.name}, ${price}`}
+                className={`group relative flex flex-col overflow-hidden rounded-2xl border-2 text-left shadow-sm transition hover:shadow-md active:scale-[0.98] disabled:opacity-60 ${
+                  count > 0 ? "border-amber-600 bg-amber-50" : "border-gray-200 bg-white hover:border-amber-400"
+                }`}
+              >
+                {count > 0 && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute top-2 right-2 z-10 flex h-8 min-w-8 items-center justify-center rounded-full bg-amber-600 px-2 text-base font-bold text-white tabular-nums shadow"
+                  >
+                    {count}
+                  </span>
+                )}
+                {p.imageUrl ? (
+                  <div className="relative h-24 w-full overflow-hidden border-b border-gray-100 bg-gray-100 sm:h-28">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={p.imageUrl}
+                      alt=""
+                      className="h-full w-full object-cover transition duration-150 group-hover:scale-105"
+                    />
+                  </div>
+                ) : null}
+                <div className="flex min-h-24 flex-1 flex-col justify-between gap-2 p-3">
+                  <span className="line-clamp-2 pr-8 text-lg leading-tight font-semibold text-gray-900">{p.name}</span>
+                  <span className="text-base font-bold text-amber-800 tabular-nums">{price}</span>
                 </div>
-              ) : null}
-              <div className="flex flex-1 flex-col justify-between p-3 min-h-[4.5rem]">
-                <span className="text-base leading-tight font-medium text-gray-900 line-clamp-2">{p.name}</span>
-                <span className="mt-1 text-sm font-semibold text-gray-700 tabular-nums">{formatPaise(p.pricePaise)}</span>
-              </div>
-            </button>
-          ))}
+              </button>
+            );
+          })}
         </div>
       )}
     </section>

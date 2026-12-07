@@ -125,12 +125,19 @@ export const chargeButton = (page: Page): Locator => page.getByRole("button", { 
 export const cashInput = (page: Page): Locator => page.getByLabel("Cash received (₹)");
 export const successDialog = (page: Page): Locator => page.getByRole("dialog", { name: "Bill saved" });
 
-/** Pays the current cart in cash with the Exact button and waits for the success screen. */
+/** Waits for the slip that prints by itself after a charge (`before`: receipts printed until then). */
+export async function expectSlip(page: Page, before: number): Promise<void> {
+  await expect.poll(async () => (await printed(page)).length).toBe(before + 1);
+}
+
+/** Pays the current cart in cash with the Exact button and waits for the success screen and its slip. */
 export async function chargeExact(page: Page): Promise<void> {
   await page.getByRole("button", { name: "Exact", exact: true }).click();
   await expect(chargeButton(page)).toBeEnabled();
+  const before = (await printed(page)).length;
   await chargeButton(page).click();
   await expect(successDialog(page)).toBeVisible();
+  await expectSlip(page, before);
 }
 
 /** Closes the success screen, leaving an empty billing screen. */
@@ -141,14 +148,13 @@ export async function newBill(page: Page): Promise<void> {
 
 /**
  * On an open billing screen: adds the lines, charges a cash bill with Exact and
- * returns the token and bill number from the success screen. With `print` the
- * receipt is printed once from the success screen (the original print), so a
- * later print of the bill is a REPRINT. Ends on a fresh, empty billing screen.
+ * returns the token and bill number from the success screen. The slip prints by
+ * itself (the original print), so a later print of the bill is a REPRINT. Needs
+ * installPrintHook. Ends on a fresh, empty billing screen.
  */
 export async function chargeCashBill(
   page: Page,
   lines: Array<{ name: string; qty: number }>,
-  opts: { print?: boolean } = {},
 ): Promise<{ token: string; billNumber: string }> {
   for (const line of lines) {
     for (let i = 0; i < line.qty; i++) await tile(page, line.name).click();
@@ -157,11 +163,6 @@ export async function chargeCashBill(
   const success = successDialog(page);
   const token = (await success.getByTestId("success-token").innerText()).trim();
   const billNumber = (await success.getByTestId("success-bill-number").innerText()).trim();
-  if (opts.print) {
-    const before = (await printed(page)).length;
-    await success.getByRole("button", { name: "Print" }).click();
-    await expect.poll(async () => (await printed(page)).length).toBe(before + 1);
-  }
   await newBill(page);
   return { token, billNumber };
 }
@@ -181,8 +182,10 @@ export async function chargeUpiBill(
   await page.getByRole("button", { name: "UPI", exact: true }).click();
   await page.getByLabel(/Payment received/).check();
   await expect(chargeButton(page)).toBeEnabled();
+  const before = (await printed(page)).length;
   await chargeButton(page).click();
   await expect(successDialog(page)).toBeVisible();
+  await expectSlip(page, before);
   const success = successDialog(page);
   const token = (await success.getByTestId("success-token").innerText()).trim();
   const billNumber = (await success.getByTestId("success-bill-number").innerText()).trim();

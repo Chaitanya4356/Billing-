@@ -23,8 +23,8 @@ import {
 //
 // Order of operations:
 //   1. owner: creates product Vada (₹12) and lets cashiers give a ₹5 flat discount
-//   2. cashier: bill 1 (cash, ₹42 - ₹2 = ₹40, token 1) and Print
-//   3. cashier: bill 2 (UPI, ₹15, token 2) and Print
+//   2. cashier: bill 1 (cash, ₹42 - ₹2 = ₹40, token 1); its slip prints
+//   3. cashier: bill 2 (UPI, ₹15, token 2); its slip prints
 //   4. owner: cancels bill 2 with a reason
 //   5. owner: Reports (Day) and the CSV show only bill 1
 //   6. cashier: sees both bills in today's history, reprints bill 2 (CANCELLED + REPRINT) and bill 1 (REPRINT)
@@ -92,7 +92,7 @@ test.describe("full flow: owner and cashier", () => {
     await expect(owner.getByLabel("Cashier flat discount limit (₹)")).toHaveValue("5");
   });
 
-  test("cashier charges bill 1 (cash, flat discount) and prints it from the success screen", async () => {
+  test("cashier charges bill 1 (cash, flat discount) and its slip prints", async () => {
     await openBillingAs(cashier, shop.cashier, "CASHIER");
 
     await tile(cashier, "Masala Tea").click();
@@ -113,11 +113,7 @@ test.describe("full flow: owner and cashier", () => {
       billNumber: (await success.getByTestId("success-bill-number").innerText()).trim(),
     };
 
-    // No auto-print: nothing reaches the printer until Print is clicked.
-    await expect(success.getByRole("button", { name: "Print" })).toBeFocused();
-    expect(await printed(cashier)).toEqual([]);
-
-    await success.getByRole("button", { name: "Print" }).click();
+    // The slip printed by itself.
     await expect.poll(async () => (await printed(cashier)).length).toBe(1);
     const [html] = await printed(cashier);
     expect(html).toContain(`<div class="token">${bill1.token}</div>`);
@@ -148,9 +144,7 @@ test.describe("full flow: owner and cashier", () => {
     };
     expect(bill2.billNumber).not.toBe(bill1.billNumber);
 
-    // Bill 1's print is still the only one: this bill has not been printed yet.
-    expect(await printed(cashier)).toHaveLength(1);
-    await success.getByRole("button", { name: "Print" }).click();
+    // Bill 2's slip printed by itself, after bill 1's.
     await expect.poll(async () => (await printed(cashier)).length).toBe(2);
     const html = (await printed(cashier))[1];
     expect(html).toContain(`<div class="token">${bill2.token}</div>`);
@@ -258,7 +252,7 @@ test.describe("full flow: owner and cashier", () => {
     const count = (label: string) => labels.filter((l) => l === label).length;
     expect(count("Bill created")).toBe(3);
     expect(count("Bill cancelled")).toBe(1);
-    expect(count("Bill printed")).toBe(2);
+    expect(count("Bill printed")).toBe(3);
     expect(count("Bill reprinted")).toBe(2);
     expect(count("Product created")).toBe(1);
     expect(count("Settings changed")).toBeGreaterThanOrEqual(1);

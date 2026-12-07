@@ -113,18 +113,18 @@ export function CartPanel({
 
   return (
     <section id="cart" aria-label="Cart" className="flex flex-col gap-3">
-      <h2 className="text-lg font-semibold">Cart</h2>
+      <h2 className="text-xl font-bold">Cart</h2>
 
       {empty ? (
         <p className="rounded-lg border border-dashed border-gray-300 p-4 text-center text-sm text-gray-600">
           Tap a product to start a bill.
         </p>
       ) : (
-        <ul className="divide-y divide-gray-200 rounded-lg border border-gray-200">
+        <ul className="divide-y divide-gray-200 rounded-xl border border-gray-200">
           {lines.map((l) => (
             <li key={l.productId} className="flex flex-wrap items-center gap-2 p-2">
               <div className="min-w-0 flex-1">
-                <p className="truncate font-medium">{l.name}</p>
+                <p className="truncate text-base font-semibold">{l.name}</p>
                 <p className="text-sm text-gray-600 tabular-nums">
                   {formatPaise(l.unitPricePaise)} × {l.quantity} = {formatPaise(l.unitPricePaise * l.quantity)}
                 </p>
@@ -203,7 +203,7 @@ export function CartPanel({
                     disabled={disabled}
                     onClick={() => dc.onTypeChange(t)}
                     className={`min-h-11 min-w-11 px-3 font-medium ${
-                      dc.type === t ? "bg-gray-900 text-white" : "bg-white text-gray-800 hover:bg-gray-100"
+                      dc.type === t ? "bg-amber-100 text-gray-900" : "bg-white text-gray-800 hover:bg-gray-100"
                     }`}
                   >
                     {t === "FLAT" ? "₹" : "%"}
@@ -265,7 +265,7 @@ export function CartPanel({
             )}
           </>
         )}
-        <div className="mt-1 flex items-baseline justify-between gap-2">
+        <div className="mt-1 flex items-baseline justify-between gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2">
           <dt className="text-base font-semibold tracking-wide uppercase">Payable</dt>
           <dd
             data-testid="payable-amount"

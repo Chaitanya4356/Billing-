@@ -8,6 +8,7 @@ import { createBillAction, refreshBillingDataAction } from "@/modules/billing/ac
 import { cartReducer, initialCart, selectTotals, type CartAction, type CartState } from "@/modules/billing/cart";
 import {
   buildCreateBillInput,
+  effectiveCashPaise,
   newIdempotencyKey,
   parseCashText,
   parseDiscountText,
@@ -148,11 +149,14 @@ export function BillingClient({
   const upiReceived = upiConfirmedTotal !== null && upiConfirmedTotal === totalPaise;
   const upiNeedsReconfirm = upiConfirmedTotal !== null && totalPaise !== null && upiConfirmedTotal !== totalPaise;
 
+  const quantities = new Map(cart.lines.map((l) => [l.productId, l.quantity]));
   const productIds = new Set(products.map((p) => p.id));
   const unavailableIds = new Set(cart.lines.filter((l) => !productIds.has(l.productId)).map((l) => l.productId));
 
+  // Unparseable text is never treated as "exact".
+  const tenderedPaise = cashParse.ok ? effectiveCashPaise(cashParse.paise, totalPaise) : null;
   const paymentReady =
-    method === "CASH" ? cashParse.ok && cashPaise !== null && totalPaise !== null && cashPaise >= totalPaise : upiReceived;
+    method === "CASH" ? tenderedPaise !== null && totalPaise !== null && tenderedPaise >= totalPaise : upiReceived;
   const canCharge =
     !locked &&
     cart.lines.length > 0 &&
@@ -218,7 +222,7 @@ export function BillingClient({
   async function charge() {
     if (inFlight.current || !canCharge || totalPaise === null) return;
     const payment: PaymentDraft =
-      method === "CASH" ? { method: "CASH", cashTenderedPaise: cashPaise ?? 0 } : { method: "UPI", reference: upiReference };
+      method === "CASH" ? { method: "CASH", cashTenderedPaise: tenderedPaise ?? 0 } : { method: "UPI", reference: upiReference };
     const input = buildCreateBillInput({
       cart,
       displayedTotalPaise: totalPaise,
@@ -339,6 +343,7 @@ export function BillingClient({
           <ProductGrid
             categories={categories}
             products={products}
+            quantities={quantities}
             search={search}
             onSearchChange={setSearch}
             categoryId={categoryId}
@@ -347,7 +352,7 @@ export function BillingClient({
             searchRef={searchRef}
             disabled={locked}
           />
-          <div className="flex flex-col gap-3 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:self-start lg:overflow-y-auto lg:rounded-xl lg:border lg:border-gray-200 lg:p-4">
+          <div className="flex flex-col gap-3 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:self-start lg:overflow-y-auto lg:rounded-2xl lg:border lg:border-gray-200 lg:bg-white lg:p-4 lg:shadow-sm">
             <CartPanel
               lines={cart.lines}
               unavailableIds={unavailableIds}
@@ -458,7 +463,15 @@ export function BillingClient({
         </div>
       )}
 
-      {success && <SuccessScreen bill={success.bill} warning={success.warning} onNewBill={resetScreen} />}
+      {success && (
+        <SuccessScreen
+          bill={success.bill}
+          warning={success.warning}
+          // A warning means the saved bill differs from the screen: let the cashier check it first.
+          autoPrint={success.warning === null}
+          onNewBill={resetScreen}
+        />
+      )}
     </>
   );
 }

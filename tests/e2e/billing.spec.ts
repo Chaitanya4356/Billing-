@@ -17,6 +17,13 @@ import {
   type SeededShop,
 } from "./helpers";
 
+/** The print seam as seen from inside the page (see installPrintHook). */
+type PrintWindow = {
+  __printed: string[];
+  __PRINT_HOOK__: (html: string) => void | Promise<void>;
+  __finishPrint?: () => void;
+};
+
 // Every group starts from a fresh database (tokens and bill numbers restart at
 // 1), and the tests inside a group build on each other.
 test.describe.configure({ mode: "serial" });
@@ -51,42 +58,112 @@ test.describe("cash charge, success screen and print", () => {
     await expect(success.getByTestId("success-token")).toHaveText("1");
     await expect(success.getByTestId("success-bill-number")).toHaveText(/^B-\d{4}-000001$/);
     await expect(success.getByTestId("success-total")).toHaveText("₹45.00");
-    await expect(success.getByRole("button", { name: "Print" })).toBeFocused();
-
-    // Nothing printed on its own.
+    // The slip prints by itself, once, and New Bill is ready for Enter.
+    await expect.poll(async () => (await printed(page)).length).toBe(1);
+    await expect(success.getByRole("button", { name: "New Bill" })).toBeFocused();
     await page.waitForTimeout(1000);
-    expect(await printed(page)).toEqual([]);
+    expect(await printed(page)).toHaveLength(1);
 
-    await newBill(page);
+    await page.keyboard.press("Enter");
+    await expect(successDialog(page)).toBeHidden();
     await expect(cart(page).getByRole("listitem")).toHaveCount(0);
     await expect(page.getByRole("searchbox", { name: "Search products" })).toBeFocused();
     await expect(cashInput(page)).toHaveValue("");
     expect(await countBills(shop.shopId)).toBe(1);
   });
 
-  test("Print sends the receipt to the printer once per click; the second is marked REPRINT", async ({ page }) => {
+  test("the automatic slip is the original; printing again is marked REPRINT", async ({ page }) => {
     await openBillingAs(page, shop.cashier, "CASHIER");
     await tile(page, "Samosa").click();
     await chargeExact(page);
     await expect(successDialog(page).getByTestId("success-token")).toHaveText("2");
 
-    // No auto-print.
-    await page.waitForTimeout(1000);
-    expect(await printed(page)).toEqual([]);
-
-    const print = successDialog(page).getByRole("button", { name: "Print" });
-    await print.click();
-    await expect.poll(async () => (await printed(page)).length).toBe(1);
     const [first] = await printed(page);
     expect(first).toContain("Samosa");
     expect(first).toMatch(/000002/);
     expect(first).not.toContain("REPRINT");
 
+    const print = successDialog(page).getByRole("button", { name: "Print" });
     await expect(print).toBeEnabled();
     await print.click();
     await expect.poll(async () => (await printed(page)).length).toBe(2);
-    const second = (await printed(page))[1];
-    expect(second).toContain("REPRINT");
+    expect((await printed(page))[1]).toContain("REPRINT");
+  });
+
+  test("Enter while the slip is still printing does nothing", async ({ page }) => {
+    await openBillingAs(page, shop.cashier, "CASHIER");
+    // A printer that takes its time: the hook resolves only when the test says so.
+    await page.evaluate(() => {
+      const w = window as unknown as PrintWindow;
+      w.__PRINT_HOOK__ = (html) => {
+        w.__printed.push(html);
+        return new Promise<void>((resolve) => {
+          w.__finishPrint = resolve;
+        });
+      };
+    });
+    await tile(page, "Samosa").click();
+    await chargeButton(page).click();
+    await expect.poll(async () => (await printed(page)).length).toBe(1);
+
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Enter");
+    await page.waitForTimeout(500);
+    await expect(successDialog(page)).toBeVisible();
+    expect(await printed(page)).toHaveLength(1);
+    const next = successDialog(page).getByRole("button", { name: "New Bill" });
+    await expect(next).not.toBeFocused();
+
+    await page.evaluate(() => (window as unknown as PrintWindow).__finishPrint?.());
+    await expect(next).toBeFocused();
+  });
+
+  test("a failed print keeps the bill and focuses Print", async ({ page }) => {
+    await openBillingAs(page, shop.cashier, "CASHIER");
+    await page.evaluate(() => {
+      (window as unknown as PrintWindow).__PRINT_HOOK__ = () => {
+        throw new Error("no paper");
+      };
+    });
+    const before = await countBills(shop.shopId);
+    await tile(page, "Samosa").click();
+    await chargeButton(page).click();
+
+    const success = successDialog(page);
+    await expect(success.getByText("Printing failed. The bill is saved; press Print to try again.")).toBeVisible();
+    await expect(success.getByRole("button", { name: "Print" })).toBeFocused();
+    expect(await countBills(shop.shopId)).toBe(before + 1);
+  });
+
+  test("a replayed bill with a warning does not print by itself", async ({ page }) => {
+    await openBillingAs(page, shop.cashier, "CASHIER");
+    const before = await countBills(shop.shopId);
+    // The first charge reaches the server, but its answer never reaches the browser.
+    let dropped = false;
+    await page.route("**/billing", async (route) => {
+      const request = route.request();
+      if (!dropped && request.method() === "POST" && request.headers()["next-action"]) {
+        dropped = true;
+        await route.fetch();
+        await route.abort();
+        return;
+      }
+      await route.continue();
+    });
+    await tile(page, "Samosa").click();
+    await chargeButton(page).click();
+    await expect(page.getByRole("alert").filter({ hasText: "Could not reach the server" })).toBeVisible();
+
+    await page.getByRole("button", { name: "UPI", exact: true }).click();
+    await page.getByLabel("Payment received").check();
+    await chargeButton(page).click();
+
+    const success = successDialog(page);
+    await expect(success.getByRole("alert")).toContainText("already saved by an earlier attempt");
+    await expect(success.getByRole("button", { name: "Print" })).toBeFocused();
+    await page.waitForTimeout(1000);
+    expect(await printed(page)).toEqual([]);
+    expect(await countBills(shop.shopId)).toBe(before + 1);
   });
 });
 
@@ -109,10 +186,10 @@ test.describe("double submit", () => {
     await newBill(page);
     await tile(page, "Samosa").click();
     await page.getByRole("button", { name: "Exact", exact: true }).click();
-    // Server action calls (POSTs with a Next-Action header) from here on.
+    // Charge requests from here on (the automatic print is a Server Action too, so match the bill payload).
     let actionPosts = 0;
     page.on("request", (r) => {
-      if (r.method() === "POST" && r.headers()["next-action"]) actionPosts++;
+      if (r.method() === "POST" && r.headers()["next-action"] && r.postData()?.includes("idempotencyKey")) actionPosts++;
     });
     // Two clicks in the same task, before React can re-render the disabled state.
     await chargeButton(page).evaluate((b: HTMLButtonElement) => {
@@ -186,6 +263,18 @@ test.describe("payment validation", () => {
     await expect(page.locator("#customer-phone-error")).toHaveCount(0);
     await chargeButton(page).click();
     await expect(successDialog(page).getByTestId("success-token")).toHaveText("2");
+  });
+
+  test("an empty cash box charges the exact amount; a typed 0 does not", async ({ page }) => {
+    await openBillingAs(page, shop.cashier, "CASHIER");
+    await tile(page, "Samosa").click();
+    await cashInput(page).fill("0");
+    await expect(chargeButton(page)).toBeDisabled();
+    await cashInput(page).fill("");
+    await expect(page.getByTestId("change-due")).toHaveCount(0);
+    await chargeButton(page).click();
+    await expect(successDialog(page).getByTestId("success-total")).toHaveText("₹15.00");
+    await expect(successDialog(page)).toContainText("₹0.00"); // change due
   });
 });
 
@@ -261,12 +350,7 @@ test.describe("keyboard shortcuts", () => {
     await expect(search).toHaveValue("");
     await expect(cart(page).getByRole("listitem").filter({ hasText: "Samosa" })).toBeVisible();
 
-    // Ctrl+Enter is ignored while Charge is not allowed (no cash entered yet).
-    await page.keyboard.press("Control+Enter");
-    await page.waitForTimeout(500);
-    await expect(successDialog(page)).toBeHidden();
-
-    await page.getByRole("button", { name: "Exact", exact: true }).click();
+    // No cash typed: that means the exact amount, so Ctrl+Enter charges at once.
     await page.keyboard.press("Control+Enter");
     await expect(successDialog(page).getByTestId("success-token")).toHaveText("1");
     expect(await countBills(shop.shopId)).toBe(1);
@@ -327,5 +411,13 @@ test.describe("discounts", () => {
     await chargeExact(page);
     await expect(successDialog(page).getByTestId("success-total")).toHaveText("₹27.00");
     expect(await countBills(shop.shopId)).toBe(1);
+  });
+
+  test("a product card shows how many are in the cart", async ({ page }) => {
+    await openBillingAs(page, shop.cashier, "CASHIER");
+    await tile(page, "Samosa").click();
+    await tile(page, "Samosa").click();
+    await expect(tile(page, "Samosa")).toHaveAccessibleName("Add Samosa, ₹15.00, 2 in cart");
+    await expect(tile(page, "Masala Tea")).toHaveAccessibleName("Add Masala Tea, ₹15.00");
   });
 });

@@ -51,7 +51,7 @@ body { width: ${bodyWidth}; margin: 0; padding: 2mm 1mm; color: #000; font-famil
 .token-label { text-align: center; font-weight: bold; font-size: 12px; margin-top: 2mm; }
 .token { text-align: center; font-weight: 900; font-size: 52px; line-height: 1.1; margin-bottom: 1mm; }
 .rule { border-top: 1px dashed #000; margin: 1.5mm 0; }
-.item-name { overflow-wrap: anywhere; font-weight: bold; }
+.item-name { min-width: 0; overflow-wrap: anywhere; font-weight: bold; }
 .row { display: flex; justify-content: space-between; gap: 2mm; }
 .row .amt { white-space: nowrap; text-align: right; }
 .item-calc { padding-left: 2mm; }
@@ -69,31 +69,27 @@ export function renderReceiptHtml(data: ReceiptData, paperWidth: 58 | 80): strin
   out.push(`<div class="token-label">TOKEN</div>`);
   out.push(`<div class="token">${e(String(data.tokenNumber))}</div>`);
 
-  out.push(`<div class="shop">${e(data.shop.name)}</div>`);
-  if (data.shop.address.trim()) out.push(lines(data.shop.address));
-  if (data.shop.phone.trim()) out.push(`<div class="line center">${e(data.shop.phone)}</div>`);
-  if (data.shop.gstin) out.push(`<div class="line center">GSTIN: ${e(data.shop.gstin)}</div>`);
-  if (data.header.trim()) out.push(`<div class="center">${lines(data.header)}</div>`);
-  // Owner-configured heading ("Tax Invoice", "Bill of Supply", ...), printed whenever non-empty.
-  if (data.title.trim()) out.push(`<div class="line center title">${e(data.title.trim())}</div>`);
-
-  out.push(`<div class="rule"></div>`);
-  out.push(`<div class="line">Bill: ${e(data.billNumberDisplay)}</div>`);
-  out.push(`<div class="line">${e(data.dateTime)}</div>`);
-  if (data.customerName) out.push(`<div class="line">Customer: ${e(data.customerName)}</div>`);
   out.push(`<div class="rule"></div>`);
 
+  // One line per item. With GST on, the unit price is a legal detail, so it gets its own line.
   for (const item of data.items) {
-    out.push(`<div class="item">`);
-    out.push(`<div class="item-name">${e(item.name)}</div>`);
-    out.push(
-      `<div class="row item-calc"><span>${e(`${item.quantity} x ${formatPaise(item.unitPricePaise)}`)}</span><span class="amt">${e(formatPaise(item.lineTotalPaise))}</span></div>`,
-    );
-    out.push(`</div>`);
+    const amount = formatPaise(item.lineTotalPaise);
+    if (data.gst) {
+      out.push(`<div class="item">`);
+      out.push(`<div class="item-name">${e(item.name)}</div>`);
+      out.push(row(`${item.quantity} x ${formatPaise(item.unitPricePaise)}`, amount, "row item-calc"));
+      out.push(`</div>`);
+    } else {
+      out.push(
+        `<div class="row item"><span class="item-name">${e(`${item.quantity} x ${item.name}`)}</span><span class="amt">${e(amount)}</span></div>`,
+      );
+    }
   }
 
   out.push(`<div class="rule"></div>`);
-  out.push(row("Subtotal", formatPaise(data.subtotalPaise)));
+  if (data.discountPaise > 0 || data.roundOffPaise !== 0 || data.gst) {
+    out.push(row("Subtotal", formatPaise(data.subtotalPaise)));
+  }
   if (data.discountPaise > 0) out.push(row("Discount", `-${formatPaise(data.discountPaise)}`));
   if (data.gst) {
     const pct = halfRatePercent(data.gst.rateBp);
@@ -106,18 +102,21 @@ export function renderReceiptHtml(data: ReceiptData, paperWidth: 58 | 80): strin
   }
   if (data.roundOffPaise !== 0) out.push(row("Round off", formatPaise(data.roundOffPaise)));
   out.push(row("TOTAL", formatPaise(data.totalPaise), "row total"));
+  out.push(row("Paid by", data.paymentMethod === "CASH" ? "Cash" : "UPI"));
   out.push(`<div class="rule"></div>`);
 
-  out.push(row("Paid by", data.paymentMethod === "CASH" ? "Cash" : "UPI"));
-  if (data.paymentMethod === "CASH") {
-    if (data.cashTenderedPaise !== null) out.push(row("Tendered", formatPaise(data.cashTenderedPaise)));
-    if (data.changePaise !== null) out.push(row("Change", formatPaise(data.changePaise)));
-  }
-
-  if (data.footer.trim()) {
-    out.push(`<div class="rule"></div>`);
-    out.push(`<div class="center">${lines(data.footer)}</div>`);
-  }
+  // Shop and bill details go last: the customer needs the token and items first.
+  if (data.header.trim()) out.push(`<div class="center">${lines(data.header)}</div>`);
+  out.push(`<div class="shop">${e(data.shop.name)}</div>`);
+  if (data.shop.address.trim()) out.push(`<div class="center">${lines(data.shop.address)}</div>`);
+  if (data.shop.phone.trim()) out.push(`<div class="line center">${e(data.shop.phone)}</div>`);
+  if (data.shop.gstin) out.push(`<div class="line center">GSTIN: ${e(data.shop.gstin)}</div>`);
+  // Owner-configured heading ("Tax Invoice", "Bill of Supply", ...), printed whenever non-empty.
+  if (data.title.trim()) out.push(`<div class="line center title">${e(data.title.trim())}</div>`);
+  out.push(`<div class="line">Bill: ${e(data.billNumberDisplay)}</div>`);
+  out.push(`<div class="line">${e(data.dateTime)}</div>`);
+  if (data.customerName) out.push(`<div class="line">Customer: ${e(data.customerName)}</div>`);
+  if (data.footer.trim()) out.push(`<div class="center">${lines(data.footer)}</div>`);
 
   return `<!DOCTYPE html>
 <html lang="en">
